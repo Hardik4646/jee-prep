@@ -12,7 +12,6 @@ import {
 } from 'recharts';
 import {
   Flame,
-  Star,
   TrendingUp,
   CheckCircle2,
   Clock,
@@ -221,20 +220,23 @@ function FlashCard({ mistake, onNext }: { mistake: Mistake; onNext: () => void }
               borderRadius: 'var(--radius-card)',
               overflow: 'hidden',
               border: '1px solid var(--border-subtle)',
-              background: 'var(--bg-elevated)',
+              background: 'rgba(255, 255, 255, 0.02)',
             }}
           >
-            <div style={{ height: 3, background: subjectColor }} />
             <div style={{ padding: '16px 18px' }}>
               <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
                 <div className="flex items-center gap-2">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                    style={{ background: subjectColor }}
+                  />
                   <span
                     className="text-[11px] font-bold uppercase tracking-wider"
                     style={{ color: subjectColor }}
                   >
                     {mistake.subject}
                   </span>
-                  <span className="text-slate-600">·</span>
+                  <span className="text-zinc-600">·</span>
                   <span
                     className="text-[11px] font-semibold"
                     style={{ color: PRIORITY_COLORS[mistake.priority] }}
@@ -283,13 +285,12 @@ function FlashCard({ mistake, onNext }: { mistake: Mistake; onNext: () => void }
               transform: 'rotateY(180deg)',
               borderRadius: 'var(--radius-card)',
               overflow: 'hidden',
-              border: `1px solid ${subjectColor}40`,
+              border: '1px solid rgba(255, 255, 255, 0.1)',
               background: 'var(--bg-elevated)',
               display: 'flex',
               flexDirection: 'column',
             }}
           >
-            <div style={{ height: 3, background: subjectColor }} />
             <div
               style={{
                 padding: '16px 18px',
@@ -299,16 +300,22 @@ function FlashCard({ mistake, onNext }: { mistake: Mistake; onNext: () => void }
               }}
             >
               <div className="flex items-center justify-between mb-2">
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: subjectColor,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  Diagnostic Note
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                    style={{ background: subjectColor }}
+                  />
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: subjectColor,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em',
+                    }}
+                  >
+                    Diagnostic Note
+                  </span>
                 </span>
                 <span
                   className="text-[11px] font-semibold"
@@ -501,56 +508,37 @@ export function Dashboard({
       {/* Unified Telemetry Strip: Level + Core KPIs */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* XP / Progression Card */}
-        <div className="card lg:col-span-5" style={{ padding: '20px' }}>
-          <div className="flex items-center gap-4">
-            <div className="relative flex-shrink-0">
-              <div
-                className="w-12 h-12 rounded-[10px] flex items-center justify-center font-mono"
-                style={{
-                  background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-                  color: '#06130E',
-                  fontSize: 19,
-                  fontWeight: 800,
-                }}
-              >
-                {level}
-              </div>
-              <div
-                className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center"
-                style={{
-                  background: 'var(--warning)',
-                  border: '2px solid var(--bg-surface)',
-                }}
-              >
-                <Star size={8} fill="white" stroke="none" />
-              </div>
+        <div className="card lg:col-span-5 flex flex-col justify-between" style={{ padding: '20px' }}>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="px-2 py-0.5 rounded bg-[#18181B] border border-white/10 font-mono text-[11px] font-semibold tracking-wider text-zinc-200">
+                LVL {level}
+              </span>
+              <span className="card-title text-[14px]">Preparation Level</span>
             </div>
+            <span className="font-mono text-[12px] font-semibold text-zinc-200 tabular-num">
+              {gamification.xp.toLocaleString()} <span className="text-zinc-500">XP</span>
+            </span>
+          </div>
 
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="card-title text-[14px]">Preparation Level {level}</span>
-                <span className="font-mono text-[12px] font-bold text-emerald-400">
-                  {gamification.xp.toLocaleString()} XP
-                </span>
-              </div>
+          <div>
+            <div
+              className="relative h-1 rounded-full overflow-hidden"
+              style={{ background: 'rgba(255, 255, 255, 0.06)' }}
+            >
               <div
-                className="relative h-2 rounded-full overflow-hidden"
-                style={{ background: 'var(--bg-elevated)' }}
-              >
-                <div
-                  className="absolute inset-y-0 left-0 rounded-full transition-all duration-700"
-                  style={{
-                    width: `${xpProgress.progress}%`,
-                    background: 'var(--accent)',
-                  }}
-                />
-              </div>
-              <div className="flex justify-between mt-1.5 text-[11px] text-slate-400 font-mono">
-                <span>
-                  {xpProgress.current}/{xpProgress.required} XP to Lvl {level + 1}
-                </span>
-                <span>+10 log · +50 master</span>
-              </div>
+                className="absolute inset-y-0 left-0 rounded-full transition-all duration-700"
+                style={{
+                  width: `${xpProgress.progress}%`,
+                  background: 'var(--accent)',
+                }}
+              />
+            </div>
+            <div className="flex justify-between mt-2.5 text-[11px] text-zinc-400 font-mono tabular-num">
+              <span>
+                {xpProgress.current}/{xpProgress.required} XP to Lvl {level + 1}
+              </span>
+              <span className="text-zinc-500">+10 log · +50 master</span>
             </div>
           </div>
         </div>

@@ -149,7 +149,7 @@ function getTemplateSubjectMaxScore(
 }
 
 /**
- * Compact Period Selector Pill Bar reusable across chart headers
+ * Compact Period Selector Segmented Control for the Global Sticky Filter Bar
  */
 function PeriodSelectorBar({
   value,
@@ -163,20 +163,12 @@ function PeriodSelectorBar({
   totalCount?: number;
 }) {
   return (
-    <div className="flex items-center gap-1.5 flex-wrap">
-      <span className="text-[10.5px] font-mono text-slate-400 flex items-center gap-1 mr-0.5">
-        <Calendar size={11} style={{ color: 'var(--accent)' }} />
-        Window:
+    <div className="flex items-center gap-2 flex-wrap">
+      <span className="text-[11px] font-medium text-zinc-400 flex items-center gap-1.5">
+        <Calendar size={12} className="text-zinc-500" />
+        Window
       </span>
-      <div
-        className="flex gap-0.5"
-        style={{
-          background: 'var(--bg-elevated)',
-          borderRadius: 'var(--radius-button)',
-          padding: 2,
-          border: '1px solid var(--border-subtle)',
-        }}
-      >
+      <div className="inline-flex items-center gap-0.5 bg-[#111113] border border-white/[0.07] p-0.5 rounded-lg">
         {PERIOD_OPTIONS.map(p => {
           const active = value === p.id;
           return (
@@ -185,17 +177,11 @@ function PeriodSelectorBar({
               type="button"
               onClick={() => onChange(p.id)}
               title={p.label}
-              style={{
-                padding: '4px 8px',
-                borderRadius: 6,
-                fontSize: 11,
-                fontWeight: 600,
-                border: 'none',
-                cursor: 'pointer',
-                background: active ? 'var(--accent)' : 'transparent',
-                color: active ? '#06130E' : 'var(--text-tertiary)',
-                transition: 'all 130ms',
-              }}
+              className={`px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-all cursor-pointer ${
+                active
+                  ? 'bg-[#222226] text-zinc-100 border border-white/10 shadow-sm font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200 border border-transparent bg-transparent'
+              }`}
             >
               {p.label}
             </button>
@@ -203,8 +189,8 @@ function PeriodSelectorBar({
         })}
       </div>
       {shownCount !== undefined && totalCount !== undefined && (
-        <span className="font-mono text-[10.5px] text-slate-400 ml-0.5">
-          ({shownCount}/{totalCount})
+        <span className="font-mono text-[11px] text-zinc-500">
+          {shownCount}/{totalCount} papers
         </span>
       )}
     </div>
@@ -228,6 +214,7 @@ const TrendChart = memo(
   }: TrendChartProps) => {
     const firstLine = lines[0];
     const firstKey = firstLine?.key;
+    const isSinglePoint = data.length < 2;
 
     let maxPoint: { x: string; y: number; index: number } | null = null;
     if (highlightMax && firstKey) {
@@ -254,6 +241,19 @@ const TrendChart = memo(
       if (percentageKeys.includes(key)) return `${value.toFixed(1)}%`;
       return value.toFixed(1);
     };
+
+    const singlePointBaselines = useMemo(() => {
+      if (!isSinglePoint || data.length === 0) return [];
+      const row = data[0];
+      return lines
+        .map(l => {
+          const val = row[l.key];
+          return typeof val === 'number'
+            ? { y: val, color: l.color, name: l.name }
+            : null;
+        })
+        .filter((x): x is { y: number; color: string; name: string } => x !== null);
+    }, [isSinglePoint, data, lines]);
 
     const renderTooltip = (props: {
       active?: boolean;
@@ -287,7 +287,7 @@ const TrendChart = memo(
               <p
                 style={{
                   fontSize: 12.5,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: 'var(--text-primary)',
                   marginBottom: 1,
                 }}
@@ -322,7 +322,7 @@ const TrendChart = memo(
                     className="tabular-num"
                     style={{
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       color: p.color,
                       display: 'flex',
                       alignItems: 'center',
@@ -332,9 +332,9 @@ const TrendChart = memo(
                     <span
                       style={{
                         display: 'inline-block',
-                        width: 8,
-                        height: 8,
-                        borderRadius: 2,
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
                         background: p.color,
                       }}
                     />
@@ -360,7 +360,7 @@ const TrendChart = memo(
                       style={{
                         fontSize: 10,
                         color: 'var(--text-tertiary)',
-                        paddingLeft: 14,
+                        paddingLeft: 12,
                       }}
                     >
                       {qMeta}
@@ -372,7 +372,7 @@ const TrendChart = memo(
                       style={{
                         fontSize: 10,
                         color: 'var(--warning)',
-                        paddingLeft: 14,
+                        paddingLeft: 12,
                       }}
                     >
                       {sillyMeta}
@@ -398,12 +398,18 @@ const TrendChart = memo(
     };
 
     return (
-      <div style={{ height: height ?? 260 }}>
+      <div className="relative" style={{ height: height ?? 260 }}>
+        {isSinglePoint && (
+          <div className="absolute top-2 right-3 z-10 inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#18181B]/95 border border-white/10 text-[11px] font-medium text-zinc-300 shadow-sm pointer-events-none">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+            Log 1 more test to unlock trend lines
+          </div>
+        )}
         <ResponsiveContainer width="100%" height="100%">
           {chartStyle === 'bar' ? (
             <BarChart
               data={data}
-              margin={{ left: -8, right: 16, top: 14, bottom: 0 }}
+              margin={{ left: 8, right: 16, top: 14, bottom: 0 }}
               onClick={handleChartClick}
             >
               <CartesianGrid
@@ -445,6 +451,7 @@ const TrendChart = memo(
                   name={l.name}
                   fill={l.color}
                   radius={[4, 4, 0, 0]}
+                  maxBarSize={44}
                   isAnimationActive={false}
                 />
               ))}
@@ -452,7 +459,7 @@ const TrendChart = memo(
           ) : chartStyle === 'area' ? (
             <AreaChart
               data={data}
-              margin={{ left: -8, right: 16, top: 14, bottom: 0 }}
+              margin={{ left: 8, right: 16, top: 14, bottom: 0 }}
               onClick={handleChartClick}
             >
               <defs>
@@ -465,8 +472,8 @@ const TrendChart = memo(
                     x2="0"
                     y2="1"
                   >
-                    <stop offset="0%" stopColor={l.color} stopOpacity={0.26} />
-                    <stop offset="100%" stopColor={l.color} stopOpacity={0.02} />
+                    <stop offset="0%" stopColor={l.color} stopOpacity={0.24} />
+                    <stop offset="100%" stopColor={l.color} stopOpacity={0.01} />
                   </linearGradient>
                 ))}
               </defs>
@@ -502,6 +509,15 @@ const TrendChart = memo(
                   }}
                 />
               ))}
+              {singlePointBaselines.map((sb, idx) => (
+                <ReferenceLine
+                  key={`sb-${idx}`}
+                  y={sb.y}
+                  stroke={sb.color}
+                  strokeDasharray="3 3"
+                  strokeOpacity={0.45}
+                />
+              ))}
               {lines.map(l => (
                 <Area
                   key={l.key}
@@ -509,7 +525,7 @@ const TrendChart = memo(
                   dataKey={l.key}
                   name={l.name}
                   stroke={l.color}
-                  strokeWidth={2.5}
+                  strokeWidth={2}
                   strokeDasharray={l.strokeDasharray}
                   fill={`url(#grad-${l.key})`}
                   connectNulls
@@ -525,7 +541,7 @@ const TrendChart = memo(
           ) : (
             <LineChart
               data={data}
-              margin={{ left: -8, right: 16, top: 14, bottom: 0 }}
+              margin={{ left: 8, right: 16, top: 14, bottom: 0 }}
               onClick={handleChartClick}
             >
               <CartesianGrid
@@ -572,6 +588,16 @@ const TrendChart = memo(
                 />
               ))}
 
+              {singlePointBaselines.map((sb, idx) => (
+                <ReferenceLine
+                  key={`sb-${idx}`}
+                  y={sb.y}
+                  stroke={sb.color}
+                  strokeDasharray="3 3"
+                  strokeOpacity={0.45}
+                />
+              ))}
+
               {lines.map(l => (
                 <Line
                   key={l.key}
@@ -579,7 +605,7 @@ const TrendChart = memo(
                   dataKey={l.key}
                   name={l.name}
                   stroke={l.color}
-                  strokeWidth={2.5}
+                  strokeWidth={2}
                   strokeDasharray={l.strokeDasharray}
                   connectNulls
                   dot={{ r: 3.5, fill: l.color, strokeWidth: 0 }}
@@ -2272,27 +2298,19 @@ export function TestAnalytics({
     subjectAspectOptions[0];
 
   return (
-    <div className="space-y-6">
-      {/* Top Global Filter, Period Window & Workspace Section Bar */}
-      <div className="card" style={{ padding: '16px 20px' }}>
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-slate-800/80">
-          <div>
-            <p className="text-[13.5px] font-bold text-slate-100">
-              Analytics Workspace & Period Control
-            </p>
-            <p className="text-[11px] text-slate-400">
-              Slice charts by paper window to prevent clutter and compare recent performance vs. past papers
-            </p>
-          </div>
-          <div
-            className="flex gap-1 flex-wrap"
-            style={{
-              background: 'var(--bg-elevated)',
-              borderRadius: 'var(--radius-button)',
-              padding: 3,
-              border: '1px solid var(--border-subtle)',
-            }}
-          >
+    <div className="space-y-5">
+      {/* Single Compact Sticky Global Filter & Period Control Bar */}
+      <div className="sticky top-[46px] z-20 rounded-[10px] border border-white/[0.07] bg-[#111113]/95 backdrop-blur-md px-4 py-3 shadow-lg shadow-black/40 space-y-2.5">
+        {/* Row 1: Global Period Window + Suite Section Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <PeriodSelectorBar
+            value={periodWindow}
+            onChange={setPeriodWindow}
+            shownCount={filtered.length}
+            totalCount={baseFiltered.length}
+          />
+
+          <div className="inline-flex items-center gap-0.5 bg-[#09090B] border border-white/[0.07] p-0.5 rounded-lg flex-wrap">
             {(
               [
                 { id: 'all' as const, label: 'All Suites' },
@@ -2301,40 +2319,28 @@ export function TestAnalytics({
                 { id: 'overallTrajectory' as const, label: 'Overall Trajectory' },
                 { id: 'pacingHeatmap' as const, label: 'Pacing & Topic Heatmap' },
               ] as const
-            ).map(sec => (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => setSectionView(sec.id)}
-                style={{
-                  padding: '6px 11px',
-                  borderRadius: 6,
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border: 'none',
-                  background:
-                    sectionView === sec.id ? 'var(--accent)' : 'transparent',
-                  color:
-                    sectionView === sec.id ? '#06130E' : 'var(--text-secondary)',
-                  transition: 'all 140ms',
-                }}
-              >
-                {sec.label}
-              </button>
-            ))}
+            ).map(sec => {
+              const active = sectionView === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setSectionView(sec.id)}
+                  className={`px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#222226] text-zinc-100 border border-white/10 shadow-sm font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200 border border-transparent bg-transparent'
+                  }`}
+                >
+                  {sec.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Global Filters + Period Selector Row */}
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <PeriodSelectorBar
-            value={periodWindow}
-            onChange={setPeriodWindow}
-            shownCount={filtered.length}
-            totalCount={baseFiltered.length}
-          />
-
+        {/* Row 2: Global Scope Filters (Template, Exam Mode, Source, Date Range) */}
+        <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-white/[0.05]">
           <div className="flex items-center gap-2 flex-wrap">
             <select
               value={filterTemplate}
@@ -2342,10 +2348,9 @@ export function TestAnalytics({
                 setFilterTemplate(e.target.value);
                 setSubjectChartTemplateId(e.target.value);
               }}
-              className="field"
-              style={{ width: 'auto', padding: '6px 10px', fontSize: 11.5 }}
+              className="field !w-auto !py-1 !px-2.5 !text-[11.5px]"
             >
-              <option value="all">All Exam Templates</option>
+              <option value="all">All Blueprints</option>
               {templates.map(t => (
                 <option key={t.id} value={t.id}>
                   {t.name} ({t.totalMaxMarks}M)
@@ -2356,8 +2361,7 @@ export function TestAnalytics({
             <select
               value={filterPattern}
               onChange={e => setFilterPattern(e.target.value)}
-              className="field"
-              style={{ width: 'auto', padding: '6px 10px', fontSize: 11.5 }}
+              className="field !w-auto !py-1 !px-2.5 !text-[11.5px]"
             >
               <option value="all">All Modes (Main + Adv)</option>
               <option value="single">JEE Main (Single 3-Hr)</option>
@@ -2369,8 +2373,7 @@ export function TestAnalytics({
               onChange={e =>
                 setFilterTestType(e.target.value as 'all' | TestSourceType)
               }
-              className="field"
-              style={{ width: 'auto', padding: '6px 10px', fontSize: 11.5 }}
+              className="field !w-auto !py-1 !px-2.5 !text-[11.5px]"
             >
               <option value="all">All Sources</option>
               {TEST_TYPES.map(tt => (
@@ -2385,42 +2388,40 @@ export function TestAnalytics({
                 type="date"
                 value={dateFrom}
                 onChange={e => setDateFrom(e.target.value)}
-                className="field tabular-num"
-                style={{ width: 'auto', padding: '5px 8px', fontSize: 11.5 }}
+                className="field tabular-num !w-auto !py-1 !px-2 !text-[11.5px]"
               />
-              <span style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>→</span>
+              <span className="text-zinc-600 text-[11px]">→</span>
               <input
                 type="date"
                 value={dateTo}
                 onChange={e => setDateTo(e.target.value)}
-                className="field tabular-num"
-                style={{ width: 'auto', padding: '5px 8px', fontSize: 11.5 }}
+                className="field tabular-num !w-auto !py-1 !px-2 !text-[11.5px]"
               />
             </div>
-
-            {(filterTemplate !== 'all' ||
-              filterPattern !== 'all' ||
-              filterTestType !== 'all' ||
-              periodWindow !== 'last5' ||
-              dateFrom ||
-              dateTo) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFilterTemplate('all');
-                  setSubjectChartTemplateId('all');
-                  setFilterPattern('all');
-                  setFilterTestType('all');
-                  setPeriodWindow('last5');
-                  setDateFrom('');
-                  setDateTo('');
-                }}
-                className="btn-ghost !py-1.5 !px-2.5 text-[11px]"
-              >
-                Reset
-              </button>
-            )}
           </div>
+
+          {(filterTemplate !== 'all' ||
+            filterPattern !== 'all' ||
+            filterTestType !== 'all' ||
+            periodWindow !== 'last5' ||
+            dateFrom ||
+            dateTo) && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterTemplate('all');
+                setSubjectChartTemplateId('all');
+                setFilterPattern('all');
+                setFilterTestType('all');
+                setPeriodWindow('last5');
+                setDateFrom('');
+                setDateTo('');
+              }}
+              className="btn-ghost !py-1 !px-2.5 !text-[11px]"
+            >
+              Reset Filters
+            </button>
+          )}
         </div>
       </div>
 
@@ -2431,7 +2432,7 @@ export function TestAnalytics({
             label: 'Period Papers',
             value: `${stats.total}/${baseFiltered.length}`,
             sub: `${filtered.filter(a => a.pattern === 'single').length} Main · ${filtered.filter(a => a.pattern === 'dual').length} Adv`,
-            color: 'var(--accent)',
+            color: 'var(--text-primary)',
             icon: ClipboardList,
           },
           {
@@ -2466,36 +2467,23 @@ export function TestAnalytics({
             label: 'Avg Pace / Q',
             value: stats.avgSecPerQ > 0 ? `${stats.avgSecPerQ}s` : '—',
             sub: 'Per attempted Q',
-            color: '#A855F7',
+            color: '#A1A1AA',
             icon: Clock,
           },
         ].map(k => {
           const Icon = k.icon;
           return (
-            <div key={k.label} className="card" style={{ padding: 16 }}>
+            <div key={k.label} className="card" style={{ padding: '14px 16px' }}>
               <div className="flex items-center justify-between mb-1.5">
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--text-secondary)',
-                  }}
-                >
+                <span className="text-[11px] font-medium text-zinc-400">
                   {k.label}
                 </span>
-                <Icon size={14} style={{ color: k.color }} />
+                <Icon size={13} style={{ color: k.color }} />
               </div>
-              <div className="stat-number" style={{ fontSize: 22 }}>
+              <div className="stat-number" style={{ fontSize: 21 }}>
                 {k.value}
               </div>
-              <div
-                className="tabular-num"
-                style={{
-                  fontSize: 10.5,
-                  color: 'var(--text-tertiary)',
-                  marginTop: 3,
-                }}
-              >
+              <div className="tabular-num text-[10.5px] text-zinc-500 mt-1">
                 {k.sub}
               </div>
             </div>
@@ -2510,123 +2498,85 @@ export function TestAnalytics({
         scoredComparisonSuite && (
           <div className="space-y-5">
             {/* Scored Comparison & Improvement Header Card */}
-            <div className="card" style={{ padding: 24 }}>
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 mb-4 border-b border-slate-800/80">
+            <div className="card" style={{ padding: 22 }}>
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-white/[0.06]">
                 <div>
                   <div className="flex items-center gap-2">
-                    <GitCompare size={16} style={{ color: 'var(--accent)' }} />
-                    <h3 className="card-title text-[16px]">
+                    <GitCompare size={15} className="text-zinc-400" />
+                    <h3 className="card-title text-[15px]">
                       Past Papers Improvement & Scored Comparison Suite
                     </h3>
                   </div>
-                  <p className="text-[12px] text-slate-400 mt-1">
-                    Compare recent papers against your past paper baseline with subject filters, rolling score deltas, and silly-free potential
+                  <p className="text-[11.5px] text-zinc-400 mt-0.5">
+                    Compare recent papers against your past baseline with subject filters, rolling score deltas, and silly-free potential
                   </p>
                 </div>
 
-                <PeriodSelectorBar
-                  value={periodWindow}
-                  onChange={setPeriodWindow}
-                  shownCount={filtered.length}
-                  totalCount={baseFiltered.length}
-                />
-              </div>
+                {/* Single-Row Controls: Subject Segmented Control + Cohort Comparison Mode */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="inline-flex items-center gap-0.5 bg-[#111113] border border-white/[0.07] p-0.5 rounded-lg">
+                    {['all', ...allSubjectNames].map((subj, idx) => {
+                      const active = compSubjectFilter === subj;
+                      const dotColor =
+                        subj === 'all' ? null : getSubjectColor(subj, idx);
+                      return (
+                        <button
+                          key={subj}
+                          type="button"
+                          onClick={() => setCompSubjectFilter(subj)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#222226] text-zinc-100 border border-white/10 shadow-sm font-semibold'
+                              : 'text-zinc-400 hover:text-zinc-200 border border-transparent bg-transparent'
+                          }`}
+                        >
+                          {dotColor && (
+                            <span
+                              className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: dotColor }}
+                            />
+                          )}
+                          {subj === 'all' ? 'All Subjects' : subj}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              {/* Controls Row: Subject Filter + Comparison Mode */}
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-                {/* Subject Filter Pills for Scored Comparison */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mr-1">
-                    Subject Filter:
-                  </span>
-                  {['all', ...allSubjectNames].map((subj, idx) => {
-                    const active = compSubjectFilter === subj;
-                    const col =
-                      subj === 'all' ? 'var(--accent)' : getSubjectColor(subj, idx);
-                    return (
-                      <button
-                        key={subj}
-                        type="button"
-                        onClick={() => setCompSubjectFilter(subj)}
-                        style={{
-                          padding: '5px 11px',
-                          borderRadius: 'var(--radius-button)',
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          border: '1px solid',
-                          borderColor: active ? col : 'var(--border-subtle)',
-                          background: active
-                            ? 'rgba(13, 148, 136, 0.14)'
-                            : 'var(--bg-elevated)',
-                          color: active ? col : 'var(--text-secondary)',
-                          transition: 'all 130ms',
-                        }}
-                      >
-                        {subj === 'all' ? 'All Subjects' : subj}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Comparison Cohort Mode Selector */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                    Compare:
-                  </span>
-                  <div
-                    className="flex gap-1 flex-wrap"
-                    style={{
-                      background: 'var(--bg-elevated)',
-                      borderRadius: 'var(--radius-button)',
-                      padding: 2,
-                      border: '1px solid var(--border-subtle)',
-                    }}
-                  >
+                  <div className="inline-flex items-center gap-0.5 bg-[#111113] border border-white/[0.07] p-0.5 rounded-lg flex-wrap">
                     {(
                       [
                         { id: 'latestVsPast3' as const, label: 'Latest vs Past 3 Avg' },
                         { id: 'latestVsPast5' as const, label: 'Latest vs Past 5 Avg' },
                         { id: 'recent3VsPrior3' as const, label: 'Recent 3 vs Prior 3' },
-                        { id: 'latestVsPrev1' as const, label: 'Latest vs Prev Paper' },
+                        { id: 'latestVsPrev1' as const, label: 'Latest vs Prev' },
                         { id: 'headToHead' as const, label: 'Pick 2 Papers' },
                       ] as const
-                    ).map(cm => (
-                      <button
-                        key={cm.id}
-                        type="button"
-                        onClick={() => setCompMode(cm.id)}
-                        style={{
-                          padding: '4px 9px',
-                          borderRadius: 6,
-                          fontSize: 11,
-                          fontWeight: 600,
-                          border: 'none',
-                          cursor: 'pointer',
-                          background:
-                            compMode === cm.id ? 'var(--accent)' : 'transparent',
-                          color:
-                            compMode === cm.id ? '#06130E' : 'var(--text-tertiary)',
-                        }}
-                      >
-                        {cm.label}
-                      </button>
-                    ))}
+                    ).map(cm => {
+                      const active = compMode === cm.id;
+                      return (
+                        <button
+                          key={cm.id}
+                          type="button"
+                          onClick={() => setCompMode(cm.id)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#222226] text-zinc-100 border border-white/10 shadow-sm font-semibold'
+                              : 'text-zinc-400 hover:text-zinc-200 border border-transparent bg-transparent'
+                          }`}
+                        >
+                          {cm.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
 
               {/* Head-to-Head Paper Picker Row when 'headToHead' is active */}
               {compMode === 'headToHead' && (
-                <div
-                  className="flex flex-wrap items-center gap-3 p-3 rounded-[8px] mb-5"
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-subtle)',
-                  }}
-                >
+                <div className="flex flex-wrap items-center gap-3 p-3 rounded-lg mb-4 inner-tile">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-slate-400">
+                    <span className="text-xs font-mono text-zinc-400">
                       Baseline Paper (A):
                     </span>
                     <select
@@ -2636,7 +2586,7 @@ export function TestAnalytics({
                         ''
                       }
                       onChange={e => setHeadToHeadAId(e.target.value)}
-                      className="field !w-auto !py-1.5 !px-2.5 !text-xs"
+                      className="field !w-auto !py-1 !px-2.5 !text-xs"
                     >
                       {baseFiltered.map(a => (
                         <option key={a.id} value={a.id}>
@@ -2646,9 +2596,9 @@ export function TestAnalytics({
                       ))}
                     </select>
                   </div>
-                  <span className="text-xs font-mono text-slate-500">vs.</span>
+                  <span className="text-xs font-mono text-zinc-500">vs.</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-slate-400">
+                    <span className="text-xs font-mono text-zinc-400">
                       Target Paper (B):
                     </span>
                     <select
@@ -2658,7 +2608,7 @@ export function TestAnalytics({
                         ''
                       }
                       onChange={e => setHeadToHeadBId(e.target.value)}
-                      className="field !w-auto !py-1.5 !px-2.5 !text-xs"
+                      className="field !w-auto !py-1 !px-2.5 !text-xs"
                     >
                       {baseFiltered.map(a => (
                         <option key={a.id} value={a.id}>
@@ -2671,23 +2621,17 @@ export function TestAnalytics({
                 </div>
               )}
 
-              {/* Scored Comparison Delta Summary Banner */}
+              {/* Scored Comparison Delta Summary Banner (Subtle bg-white/[0.02] fills) */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-                <div
-                  className="p-3.5 rounded-[10px]"
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-subtle)',
-                  }}
-                >
-                  <p className="text-[11px] text-slate-400 font-semibold">
+                <div className="p-3.5 inner-tile">
+                  <p className="text-[11px] text-zinc-400 font-medium">
                     {compSubjectFilter === 'all'
                       ? 'Total Score Shift'
                       : `${compSubjectFilter} Score Shift`}
                   </p>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span
-                      className="font-mono text-[20px] font-bold"
+                      className="font-mono text-[19px] font-bold"
                       style={{
                         color:
                           scoredComparisonSuite.scoreDelta >= 0
@@ -2699,30 +2643,24 @@ export function TestAnalytics({
                         ? `+${scoredComparisonSuite.scoreDelta}m`
                         : `${scoredComparisonSuite.scoreDelta}m`}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] text-zinc-500">
                       ({scoredComparisonSuite.summaryBase.score}m →{' '}
                       {scoredComparisonSuite.summaryRecent.score}m)
                     </span>
                   </div>
                 </div>
 
-                <div
-                  className="p-3.5 rounded-[10px]"
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-subtle)',
-                  }}
-                >
-                  <p className="text-[11px] text-slate-400 font-semibold">
+                <div className="p-3.5 inner-tile">
+                  <p className="text-[11px] text-zinc-400 font-medium">
                     Normalized % Improvement
                   </p>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span
-                      className="font-mono text-[20px] font-bold"
+                      className="font-mono text-[19px] font-bold"
                       style={{
                         color:
                           scoredComparisonSuite.pctDelta >= 0
-                            ? 'var(--info)'
+                            ? 'var(--success)'
                             : 'var(--danger)',
                       }}
                     >
@@ -2730,26 +2668,20 @@ export function TestAnalytics({
                         ? `+${scoredComparisonSuite.pctDelta}%`
                         : `${scoredComparisonSuite.pctDelta}%`}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] text-zinc-500">
                       ({scoredComparisonSuite.summaryBase.pct}% →{' '}
                       {scoredComparisonSuite.summaryRecent.pct}%)
                     </span>
                   </div>
                 </div>
 
-                <div
-                  className="p-3.5 rounded-[10px]"
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-subtle)',
-                  }}
-                >
-                  <p className="text-[11px] text-slate-400 font-semibold">
+                <div className="p-3.5 inner-tile">
+                  <p className="text-[11px] text-zinc-400 font-medium">
                     Accuracy Shift
                   </p>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span
-                      className="font-mono text-[20px] font-bold"
+                      className="font-mono text-[19px] font-bold"
                       style={{
                         color:
                           scoredComparisonSuite.accDelta >= 0
@@ -2761,29 +2693,23 @@ export function TestAnalytics({
                         ? `+${scoredComparisonSuite.accDelta}%`
                         : `${scoredComparisonSuite.accDelta}%`}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] text-zinc-500">
                       ({scoredComparisonSuite.summaryBase.accuracy}% →{' '}
                       {scoredComparisonSuite.summaryRecent.accuracy}%)
                     </span>
                   </div>
                 </div>
 
-                <div
-                  className="p-3.5 rounded-[10px]"
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid rgba(245, 158, 11, 0.28)',
-                  }}
-                >
-                  <p className="text-[11px] text-amber-400 font-semibold">
+                <div className="p-3.5 inner-tile">
+                  <p className="text-[11px] text-amber-400/90 font-medium">
                     Silly-Free Potential Ceiling
                   </p>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className="font-mono text-[20px] font-bold text-amber-400">
+                    <span className="font-mono text-[19px] font-bold text-amber-400">
                       {scoredComparisonSuite.summaryRecent.potentialScore}m
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">
-                      (+{scoredComparisonSuite.summaryRecent.sillyMarks}m from{' '}
+                    <span className="font-mono text-[11px] text-zinc-500">
+                      (+{scoredComparisonSuite.summaryRecent.sillyMarks}m ·{' '}
                       {scoredComparisonSuite.summaryRecent.sillyCount} silly Q)
                     </span>
                   </div>
@@ -2791,36 +2717,30 @@ export function TestAnalytics({
               </div>
 
               {/* Two Side-by-Side Improvement Charts */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Chart A: Scored Comparison Bar Chart (Past Baseline vs Recent vs Silly-Free Potential) */}
-                <div
-                  className="p-4 rounded-[10px]"
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-subtle)',
-                  }}
-                >
+                <div className="p-4 inner-tile">
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <p className="text-[13.5px] font-bold text-slate-100">
+                      <p className="text-[13px] font-semibold text-zinc-100">
                         {compSubjectFilter === 'all'
                           ? `Subject Scored Comparison (${scoredComparisonSuite.cohortALabel} vs ${scoredComparisonSuite.cohortBLabel})`
                           : `${compSubjectFilter} Paper-by-Paper Score vs Silly-Free Potential`}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-zinc-500">
                         {compSubjectFilter === 'all'
-                          ? 'Compares baseline average, recent score, and recoverable ceiling without silly mistakes'
-                          : `Tracks ${compSubjectFilter} actual marks vs potential marks across the ${periodWindow} window`}
+                          ? 'Baseline average, recent score, and recoverable ceiling without silly mistakes'
+                          : `Tracks ${compSubjectFilter} actual marks vs potential marks across the active window`}
                       </p>
                     </div>
                   </div>
 
-                  <div style={{ height: 245 }}>
+                  <div className="relative" style={{ height: 245 }}>
                     <ResponsiveContainer width="100%" height="100%">
                       {compSubjectFilter === 'all' ? (
                         <BarChart
                           data={scoredComparisonSuite.subjectComparisonBars}
-                          margin={{ left: -12, right: 12, top: 10, bottom: 0 }}
+                          margin={{ left: 8, right: 12, top: 10, bottom: 0 }}
                         >
                           <CartesianGrid
                             strokeDasharray="0"
@@ -2835,7 +2755,7 @@ export function TestAnalytics({
                           <YAxis
                             tick={{ fontSize: 10, fill: 'var(--text-tertiary)' }}
                             stroke="transparent"
-                            width={36}
+                            width={38}
                           />
                           <Tooltip
                             content={({ active, payload, label }) => {
@@ -2846,15 +2766,15 @@ export function TestAnalytics({
                                   className="card-glass"
                                   style={{ padding: '10px 13px' }}
                                 >
-                                  <p className="text-xs font-bold text-slate-100 mb-1">
+                                  <p className="text-xs font-semibold text-zinc-100 mb-1">
                                     {label} (Template Max: {row.templateMax}m)
                                   </p>
-                                  <p className="font-mono text-[11.5px] text-slate-300">
+                                  <p className="font-mono text-[11.5px] text-zinc-300">
                                     {scoredComparisonSuite.cohortALabel}:{' '}
                                     <strong>{row.baselineScore}m</strong> (Acc{' '}
                                     {row.baselineAcc}%)
                                   </p>
-                                  <p className="font-mono text-[11.5px] text-emerald-400 font-bold">
+                                  <p className="font-mono text-[11.5px] text-emerald-400 font-semibold">
                                     {scoredComparisonSuite.cohortBLabel}:{' '}
                                     {row.recentScore}m (
                                     {row.scoreDelta >= 0
@@ -2874,8 +2794,9 @@ export function TestAnalytics({
                           <Bar
                             dataKey="baselineScore"
                             name={scoredComparisonSuite.cohortALabel}
-                            fill="#64748B"
+                            fill="#52525B"
                             radius={[4, 4, 0, 0]}
+                            maxBarSize={36}
                             isAnimationActive={false}
                           />
                           <Bar
@@ -2883,6 +2804,7 @@ export function TestAnalytics({
                             name={scoredComparisonSuite.cohortBLabel}
                             fill="#10B981"
                             radius={[4, 4, 0, 0]}
+                            maxBarSize={36}
                             isAnimationActive={false}
                           />
                           <Bar
@@ -2890,13 +2812,14 @@ export function TestAnalytics({
                             name="Silly-Free Potential"
                             fill="#F59E0B"
                             radius={[4, 4, 0, 0]}
+                            maxBarSize={36}
                             isAnimationActive={false}
                           />
                         </BarChart>
                       ) : (
                         <ComposedChart
                           data={scoredComparisonSuite.periodPoints}
-                          margin={{ left: -12, right: 12, top: 10, bottom: 0 }}
+                          margin={{ left: 8, right: 12, top: 10, bottom: 0 }}
                         >
                           <CartesianGrid
                             strokeDasharray="0"
@@ -2911,7 +2834,7 @@ export function TestAnalytics({
                           <YAxis
                             tick={{ fontSize: 10, fill: 'var(--text-tertiary)' }}
                             stroke="transparent"
-                            width={36}
+                            width={38}
                           />
                           <Tooltip
                             content={({ active, payload }) => {
@@ -2922,10 +2845,10 @@ export function TestAnalytics({
                                   className="card-glass"
                                   style={{ padding: '10px 13px' }}
                                 >
-                                  <p className="text-xs font-bold text-slate-100">
+                                  <p className="text-xs font-semibold text-zinc-100">
                                     {row.attemptName} ({row.label})
                                   </p>
-                                  <p className="font-mono text-[11.5px] text-emerald-400 font-bold mt-1">
+                                  <p className="font-mono text-[11.5px] text-emerald-400 font-semibold mt-1">
                                     Actual Score: {row.score} / {row.maxScore}m
                                   </p>
                                   <p className="font-mono text-[11.5px] text-amber-400">
@@ -2942,12 +2865,12 @@ export function TestAnalytics({
                           <Legend wrapperStyle={{ fontSize: 11 }} />
                           <ReferenceLine
                             y={scoredComparisonSuite.summaryBase.score}
-                            stroke="#94A3B8"
+                            stroke="#71717A"
                             strokeDasharray="4 4"
                             label={{
                               value: `Baseline Avg: ${scoredComparisonSuite.summaryBase.score}m`,
                               position: 'insideTopLeft',
-                              fill: '#94A3B8',
+                              fill: '#A1A1AA',
                               fontSize: 10,
                             }}
                           />
@@ -2956,6 +2879,7 @@ export function TestAnalytics({
                             name={`${compSubjectFilter} Actual Score`}
                             fill={getSubjectColor(compSubjectFilter)}
                             radius={[4, 4, 0, 0]}
+                            maxBarSize={36}
                             isAnimationActive={false}
                           />
                           <Bar
@@ -2963,6 +2887,7 @@ export function TestAnalytics({
                             name="Silly-Free Potential"
                             fill="#F59E0B"
                             radius={[4, 4, 0, 0]}
+                            maxBarSize={36}
                             isAnimationActive={false}
                           />
                           <Line
@@ -2970,7 +2895,7 @@ export function TestAnalytics({
                             dataKey="rollingAvgScore"
                             name="3-Paper Rolling Avg"
                             stroke="#A855F7"
-                            strokeWidth={2.3}
+                            strokeWidth={2}
                             dot={{ r: 3, fill: '#A855F7' }}
                             isAnimationActive={false}
                           />
@@ -2981,33 +2906,33 @@ export function TestAnalytics({
                 </div>
 
                 {/* Chart B: Paper-over-Paper Improvement Delta (+Δ / -Δ) & Rolling Trajectory */}
-                <div
-                  className="p-4 rounded-[10px]"
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-subtle)',
-                  }}
-                >
+                <div className="p-4 inner-tile">
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <p className="text-[13.5px] font-bold text-slate-100">
+                      <p className="text-[13px] font-semibold text-zinc-100">
                         Paper-by-Paper Improvement Delta (
                         {compSubjectFilter === 'all'
                           ? 'All Subjects'
                           : compSubjectFilter}
                         )
                       </p>
-                      <p className="text-[11px] text-slate-400">
-                        Green/Red bars show net score gain or drop vs. preceding paper; line tracks 3-paper rolling %
+                      <p className="text-[11px] text-zinc-500">
+                        Net score gain or drop vs. preceding paper; line tracks 3-paper rolling %
                       </p>
                     </div>
                   </div>
 
-                  <div style={{ height: 245 }}>
+                  <div className="relative" style={{ height: 245 }}>
+                    {scoredComparisonSuite.periodPoints.length < 2 && (
+                      <div className="absolute top-2 right-3 z-10 inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#18181B]/95 border border-white/10 text-[11px] font-medium text-zinc-300 shadow-sm pointer-events-none">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                        Log 1 more test to unlock trend lines
+                      </div>
+                    )}
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart
                         data={scoredComparisonSuite.periodPoints}
-                        margin={{ left: -12, right: 12, top: 10, bottom: 0 }}
+                        margin={{ left: 8, right: 12, top: 10, bottom: 0 }}
                       >
                         <CartesianGrid
                           strokeDasharray="0"
@@ -3023,7 +2948,7 @@ export function TestAnalytics({
                           yAxisId="left"
                           tick={{ fontSize: 10, fill: 'var(--text-tertiary)' }}
                           stroke="transparent"
-                          width={36}
+                          width={38}
                         />
                         <YAxis
                           yAxisId="right"
@@ -3031,7 +2956,7 @@ export function TestAnalytics({
                           domain={[0, 100]}
                           tick={{ fontSize: 10, fill: 'var(--text-tertiary)' }}
                           stroke="transparent"
-                          width={34}
+                          width={36}
                         />
                         <Tooltip
                           content={({ active, payload }) => {
@@ -3042,11 +2967,11 @@ export function TestAnalytics({
                                 className="card-glass"
                                 style={{ padding: '10px 13px' }}
                               >
-                                <p className="text-xs font-bold text-slate-100">
+                                <p className="text-xs font-semibold text-zinc-100">
                                   {row.attemptName} ({row.label})
                                 </p>
                                 <p
-                                  className="font-mono text-[11.5px] font-bold mt-1"
+                                  className="font-mono text-[11.5px] font-semibold mt-1"
                                   style={{
                                     color:
                                       row.deltaMarks >= 0
@@ -3063,7 +2988,7 @@ export function TestAnalytics({
                                 <p className="font-mono text-[11.5px] text-sky-400">
                                   3-Paper Rolling Score %: {row.rollingAvgPct}%
                                 </p>
-                                <p className="font-mono text-[11px] text-slate-300">
+                                <p className="font-mono text-[11px] text-zinc-300">
                                   Score: {row.score}/{row.maxScore}m ({row.pct}%)
                                 </p>
                               </div>
@@ -3074,13 +2999,23 @@ export function TestAnalytics({
                         <ReferenceLine
                           yAxisId="left"
                           y={0}
-                          stroke="var(--border-subtle)"
+                          stroke="rgba(255,255,255,0.12)"
                         />
+                        {scoredComparisonSuite.periodPoints.length === 1 && (
+                          <ReferenceLine
+                            yAxisId="right"
+                            y={scoredComparisonSuite.periodPoints[0].rollingAvgPct}
+                            stroke="#38BDF8"
+                            strokeDasharray="3 3"
+                            strokeOpacity={0.45}
+                          />
+                        )}
                         <Bar
                           yAxisId="left"
                           dataKey="deltaMarks"
                           name="Score Δ vs Prev Paper (Marks)"
                           radius={[4, 4, 0, 0]}
+                          maxBarSize={36}
                           isAnimationActive={false}
                         >
                           {scoredComparisonSuite.periodPoints.map((entry, idx) => (
@@ -3096,7 +3031,7 @@ export function TestAnalytics({
                           dataKey="rollingAvgPct"
                           name="3-Paper Rolling Avg %"
                           stroke="#38BDF8"
-                          strokeWidth={2.5}
+                          strokeWidth={2}
                           dot={{ r: 3.5, fill: '#38BDF8' }}
                           isAnimationActive={false}
                         />
@@ -3114,22 +3049,22 @@ export function TestAnalytics({
                 <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Zap size={15} style={{ color: 'var(--warning)' }} />
+                      <Zap size={14} style={{ color: 'var(--warning)' }} />
                       <p className="card-title">
                         Subject-Wise Silly Mistake Counts Across Papers
                       </p>
                     </div>
-                    <p className="text-[11.5px] text-slate-400 mt-0.5">
+                    <p className="text-[11.5px] text-zinc-400 mt-0.5">
                       Tracks Physics, Chemistry, and Mathematics careless/silly errors per paper and recoverable marks leaked
                     </p>
                   </div>
                 </div>
 
-                <div style={{ height: 235 }}>
+                <div className="relative" style={{ height: 235 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart
                       data={scoredComparisonSuite.periodPoints}
-                      margin={{ left: -12, right: 12, top: 10, bottom: 0 }}
+                      margin={{ left: 8, right: 12, top: 10, bottom: 0 }}
                     >
                       <CartesianGrid
                         strokeDasharray="0"
@@ -3146,14 +3081,14 @@ export function TestAnalytics({
                         allowDecimals={false}
                         tick={{ fontSize: 10, fill: 'var(--text-tertiary)' }}
                         stroke="transparent"
-                        width={32}
+                        width={34}
                       />
                       <YAxis
                         yAxisId="right"
                         orientation="right"
                         tick={{ fontSize: 10, fill: 'var(--text-tertiary)' }}
                         stroke="transparent"
-                        width={36}
+                        width={38}
                       />
                       <Tooltip
                         content={({ active, payload }) => {
@@ -3164,7 +3099,7 @@ export function TestAnalytics({
                               className="card-glass"
                               style={{ padding: '10px 13px' }}
                             >
-                              <p className="text-xs font-bold text-slate-100 mb-1">
+                              <p className="text-xs font-semibold text-zinc-100 mb-1">
                                 {row.attemptName} ({row.label})
                               </p>
                               <p className="font-mono text-[11.5px] text-sky-400">
@@ -3176,7 +3111,7 @@ export function TestAnalytics({
                               <p className="font-mono text-[11.5px] text-emerald-400">
                                 Mathematics Silly: {row.sillyMaths} Q
                               </p>
-                              <p className="font-mono text-[11.5px] text-rose-400 font-bold mt-1 pt-1 border-t border-slate-800">
+                              <p className="font-mono text-[11.5px] text-rose-400 font-semibold mt-1 pt-1 border-t border-white/10">
                                 Total Marks Leaked to Silly: -{row.sillyMarks}m
                               </p>
                             </div>
@@ -3190,6 +3125,7 @@ export function TestAnalytics({
                         stackId="silly"
                         name="Physics Silly Q"
                         fill="#38BDF8"
+                        maxBarSize={38}
                         isAnimationActive={false}
                       />
                       <Bar
@@ -3198,6 +3134,7 @@ export function TestAnalytics({
                         stackId="silly"
                         name="Chemistry Silly Q"
                         fill="#F59E0B"
+                        maxBarSize={38}
                         isAnimationActive={false}
                       />
                       <Bar
@@ -3207,6 +3144,7 @@ export function TestAnalytics({
                         name="Mathematics Silly Q"
                         fill="#10B981"
                         radius={[4, 4, 0, 0]}
+                        maxBarSize={38}
                         isAnimationActive={false}
                       />
                       <Line
@@ -3215,7 +3153,7 @@ export function TestAnalytics({
                         dataKey="sillyMarks"
                         name="Marks Leaked (-m)"
                         stroke="#F43F5E"
-                        strokeWidth={2.2}
+                        strokeWidth={2}
                         dot={{ r: 3.5, fill: '#F43F5E' }}
                         isAnimationActive={false}
                       />
@@ -3231,7 +3169,7 @@ export function TestAnalytics({
                     <p className="card-title text-[14.5px]">
                       Quick-Ledge Subject Silly Mistakes
                     </p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
                       Log or adjust per-subject silly mistake counts for any paper directly
                     </p>
                   </div>
@@ -3277,20 +3215,19 @@ export function TestAnalytics({
                         return (
                           <div
                             key={sn}
-                            className="flex items-center justify-between p-2.5 rounded-[8px]"
-                            style={{
-                              background: 'var(--bg-elevated)',
-                              border: '1px solid var(--border-subtle)',
-                            }}
+                            className="flex items-center justify-between p-2.5 inner-tile"
                           >
                             <div>
-                              <span
-                                className="text-[13px] font-bold"
-                                style={{ color: col }}
-                              >
-                                {sn}
-                              </span>
-                              <p className="font-mono text-[10.5px] text-slate-400">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                                  style={{ backgroundColor: col }}
+                                />
+                                <span className="text-[12.5px] font-semibold text-zinc-100">
+                                  {sn}
+                                </span>
+                              </div>
+                              <p className="font-mono text-[10.5px] text-zinc-400 pl-3.5">
                                 {st.count} silly Q · -{st.marksImpact}m impact
                               </p>
                             </div>
@@ -3324,7 +3261,7 @@ export function TestAnalytics({
                                     true
                                   )
                                 }
-                                className="field font-mono text-center !w-14 !py-1 !px-1.5 !text-[13px]"
+                                className="field font-mono text-center !w-14 !py-1 !px-1.5 !text-[12.5px]"
                               />
                               <button
                                 type="button"
@@ -3347,15 +3284,12 @@ export function TestAnalytics({
                       })}
                     </div>
 
-                    <div
-                      className="flex items-center justify-between pt-2.5 border-t border-slate-800/80 font-mono text-xs"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
+                    <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.06] font-mono text-xs text-zinc-400">
                       <span>
-                        Actual: <strong>{targetLedgeAttempt.totalScore}</strong>/
+                        Actual: <strong className="text-zinc-200">{targetLedgeAttempt.totalScore}</strong>/
                         {targetLedgeAttempt.maxScore}m
                       </span>
-                      <span className="text-amber-400 font-bold">
+                      <span className="text-amber-400 font-semibold">
                         Silly-Free Score:{' '}
                         {Math.min(
                           targetLedgeAttempt.maxScore,
@@ -3382,66 +3316,53 @@ export function TestAnalytics({
       {(sectionView === 'all' || sectionView === 'subjectTrends') && (
         <div className="space-y-5">
           {/* Interactive Multi-Aspect Subject Explorer */}
-          <div className="card" style={{ padding: 24 }}>
-            <div className="flex flex-wrap items-start justify-between gap-4 pb-4 mb-4 border-b border-slate-800/80">
+          <div className="card" style={{ padding: 22 }}>
+            {/* Header Row */}
+            <div className="flex flex-wrap items-start justify-between gap-4 pb-3.5 mb-3.5 border-b border-white/[0.06]">
               <div>
                 <div className="flex items-center gap-2">
-                  <Layers size={16} style={{ color: 'var(--accent)' }} />
-                  <h3 className="card-title text-[16px]">
-                    Subject-Wise Score & Multi-Aspect Trend Explorer
+                  <Layers size={15} className="text-zinc-400" />
+                  <h3 className="card-title text-[15px]">
+                    Subject Score & Aspect Trends
                   </h3>
                 </div>
-                <p
-                  style={{
-                    fontSize: 12,
-                    color: 'var(--text-tertiary)',
-                    marginTop: 3,
-                  }}
-                >
+                <p className="text-[11.5px] text-zinc-400 mt-0.5">
                   {currentAspectMeta.desc}
                 </p>
               </div>
 
-              {/* Period Window + Template Selector & Inline Template Max Score Editor Trigger */}
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <PeriodSelectorBar
-                  value={periodWindow}
-                  onChange={setPeriodWindow}
-                  shownCount={subjectFilteredAttempts.length}
-                  totalCount={subjectBaseAttempts.length}
-                />
-
-                <div className="flex items-center gap-1.5">
-                  <select
-                    value={subjectChartTemplateId}
-                    onChange={e => setSubjectChartTemplateId(e.target.value)}
-                    className="field"
-                    style={{ width: 'auto', padding: '5px 10px', fontSize: 11.5 }}
-                  >
-                    <option value="all">
-                      All Templates (Ref:{' '}
-                      {activeSubjectTemplate
-                        ? `${activeSubjectTemplate.name.split('—')[0].trim()} · ${activeSubjectTemplate.totalMaxMarks}M`
-                        : 'Auto'}
-                      )
+              {/* Template Reference & Inline Template Max Score Editor Trigger */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <select
+                  value={subjectChartTemplateId}
+                  onChange={e => setSubjectChartTemplateId(e.target.value)}
+                  className="field !w-auto !py-1 !px-2.5 !text-[11.5px]"
+                >
+                  <option value="all">
+                    Ref Blueprint:{' '}
+                    {activeSubjectTemplate
+                      ? `${activeSubjectTemplate.name.split('—')[0].trim()} (${activeSubjectTemplate.totalMaxMarks}M)`
+                      : 'Auto'}
+                  </option>
+                  {templates.map(t => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} (Max {t.totalMaxMarks}M)
                     </option>
-                    {templates.map(t => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} (Max {t.totalMaxMarks}M)
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                  ))}
+                </select>
 
                 {activeSubjectTemplate && (
                   <button
                     type="button"
                     onClick={() => openInlineTemplateEditor(activeSubjectTemplate)}
-                    className={showTemplateMaxEditor ? 'btn-primary' : 'btn-ghost'}
-                    style={{ padding: '5px 10px', fontSize: 11.5 }}
+                    className={
+                      showTemplateMaxEditor
+                        ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#222226] text-zinc-100 border border-white/15 text-[11.5px] font-semibold cursor-pointer'
+                        : 'btn-ghost !py-1 !px-2.5 !text-[11.5px]'
+                    }
                     title="View or modify subject max scores in the active template"
                   >
-                    <Sliders size={13} />
+                    <Sliders size={12} />
                     Template Max (
                     {allSubjectNames
                       .slice(0, 3)
@@ -3458,19 +3379,13 @@ export function TestAnalytics({
 
             {/* Inline Template Max Score Editor Drawer */}
             {showTemplateMaxEditor && activeSubjectTemplate && (
-              <div
-                className="mb-5 p-4 rounded-[10px] animate-slide-down"
-                style={{
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                }}
-              >
+              <div className="mb-4 p-4 rounded-lg inner-tile animate-slide-down">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
-                    <p className="text-[13px] font-bold text-slate-100">
+                    <p className="text-[13px] font-semibold text-zinc-100">
                       Configure Template Max Scores — {activeSubjectTemplate.name}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-zinc-400">
                       {activeSubjectTemplate.pattern === 'dual'
                         ? 'Dual-Paper Event (Paper 1 + Paper 2 combined max score is 2× per-paper subject marks)'
                         : 'Single-Paper Event (Subject Max Score = Questions × Marks per Correct)'}
@@ -3483,9 +3398,9 @@ export function TestAnalytics({
                         onClick={() =>
                           onEditTemplateInBuilder(activeSubjectTemplate)
                         }
-                        className="btn-ghost !py-1.5 !px-2.5 text-[11.5px]"
+                        className="btn-ghost !py-1 !px-2.5 !text-[11.5px]"
                       >
-                        <Edit3 size={12} /> Open Full Template Builder
+                        <Edit3 size={12} /> Full Blueprint Editor
                       </button>
                     )}
                     <button
@@ -3510,20 +3425,19 @@ export function TestAnalytics({
                     return (
                       <div
                         key={s.id}
-                        className="p-3 rounded-[8px]"
-                        style={{
-                          background: 'var(--bg-surface)',
-                          border: '1px solid var(--border-subtle)',
-                        }}
+                        className="p-3 rounded-lg bg-[#111113] border border-white/[0.06]"
                       >
                         <div className="flex items-center justify-between mb-2">
-                          <span
-                            className="text-[12px] font-bold"
-                            style={{ color: getSubjectColor(s.name) }}
-                          >
-                            {s.name}
-                          </span>
-                          <span className="font-mono text-[11px] font-bold text-emerald-400">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="w-1.5 h-1.5 rounded-full"
+                              style={{ backgroundColor: getSubjectColor(s.name) }}
+                            />
+                            <span className="text-[12px] font-semibold text-zinc-100">
+                              {s.name}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[11px] font-semibold text-emerald-400">
                             Max: {computedSubjMax}m
                           </span>
                         </div>
@@ -3570,13 +3484,7 @@ export function TestAnalytics({
                     );
                   })}
 
-                  <div
-                    className="p-3 rounded-[8px] flex flex-col justify-between"
-                    style={{
-                      background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                    }}
-                  >
+                  <div className="p-3 rounded-lg bg-[#111113] border border-white/[0.06] flex flex-col justify-between">
                     <div>
                       <label className="field-label !text-[10px]">
                         Override Total Exam Max (Optional)
@@ -3595,7 +3503,7 @@ export function TestAnalytics({
                       onClick={handleSaveInlineTemplateMax}
                       className="btn-primary w-full justify-center !py-1.5 !text-[12px] mt-2"
                     >
-                      <Check size={13} /> Update Template Max Scores
+                      <Check size={13} /> Save Max Scores
                     </button>
                   </div>
                 </div>
@@ -3609,192 +3517,126 @@ export function TestAnalytics({
               </div>
             )}
 
-            {/* Multi-Row Filter Controls: Subject Filter + Aspect Filter + Paper Scope + Chart Style */}
-            <div className="flex flex-col gap-3 mb-5">
-              {/* Row A: Subject Filter + Paper Scope + Chart Style */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                {/* Subject Filter Pills */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mr-1">
-                    Subject:
-                  </span>
+            {/* Single Clean Inline Toolbar Row: Subject + Metric Dropdown + Paper Mode + Chart Type */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+              {/* Left: Subject Segmented Control + Sleek Metric Dropdown Selector */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-0.5 bg-[#111113] border border-white/[0.07] p-0.5 rounded-lg">
                   {['all', ...allSubjectNames].map((subj, idx) => {
                     const active = selectedSubjectFilter === subj;
-                    const col =
-                      subj === 'all' ? 'var(--accent)' : getSubjectColor(subj, idx);
+                    const dotColor =
+                      subj === 'all' ? null : getSubjectColor(subj, idx);
                     return (
                       <button
                         key={subj}
                         type="button"
                         onClick={() => setSelectedSubjectFilter(subj)}
-                        style={{
-                          padding: '5px 11px',
-                          borderRadius: 'var(--radius-button)',
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          border: '1px solid',
-                          borderColor: active ? col : 'var(--border-subtle)',
-                          background: active
-                            ? 'rgba(16, 185, 129, 0.12)'
-                            : 'var(--bg-elevated)',
-                          color: active ? col : 'var(--text-secondary)',
-                          transition: 'all 140ms',
-                        }}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#222226] text-zinc-100 border border-white/10 shadow-sm font-semibold'
+                            : 'text-zinc-400 hover:text-zinc-200 border border-transparent bg-transparent'
+                        }`}
                       >
-                        {subj === 'all'
-                          ? 'All Subjects (Overlay)'
-                          : `${subj} (Max ${templateSubjectMaxMap[subj] ?? 100}m)`}
+                        {dotColor && (
+                          <span
+                            className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                            style={{ backgroundColor: dotColor }}
+                          />
+                        )}
+                        {subj === 'all' ? 'All Subjects' : subj}
                       </button>
                     );
                   })}
                 </div>
 
-                {/* Paper Scope (for JEE Advanced), Rolling Avg & Chart Type Switcher */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  {selectedSubjectFilter !== 'all' && (
-                    <button
-                      type="button"
-                      onClick={() => setShowRollingAvg(p => !p)}
-                      style={{
-                        padding: '4px 9px',
-                        borderRadius: 6,
-                        fontSize: 11,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        border: '1px solid',
-                        borderColor: showRollingAvg
-                          ? '#A855F7'
-                          : 'var(--border-subtle)',
-                        background: showRollingAvg
-                          ? 'rgba(168, 85, 247, 0.14)'
-                          : 'var(--bg-elevated)',
-                        color: showRollingAvg ? '#C084FC' : 'var(--text-tertiary)',
-                      }}
-                    >
-                      3P Rolling Avg
-                    </button>
-                  )}
-
-                  <div
-                    className="flex gap-1"
-                    style={{
-                      background: 'var(--bg-elevated)',
-                      borderRadius: 'var(--radius-button)',
-                      padding: 2,
-                      border: '1px solid var(--border-subtle)',
-                    }}
+                {/* Metric Dropdown Selector (Replaces 9 wrapped ASPECT pills) */}
+                <div className="inline-flex items-center gap-1.5 bg-[#18181B] border border-white/10 rounded-lg px-2.5 py-1">
+                  <span className="text-[11px] font-medium text-zinc-400">
+                    Metric:
+                  </span>
+                  <select
+                    value={subjectAspect}
+                    onChange={e =>
+                      setSubjectAspect(e.target.value as SubjectAspect)
+                    }
+                    className="bg-transparent text-zinc-100 text-[11.5px] font-semibold border-none focus:outline-none cursor-pointer pr-1"
                   >
-                    {(
-                      [
-                        { id: 'combined' as const, label: 'Combined Event' },
-                        { id: 'paper1' as const, label: 'Paper 1' },
-                        { id: 'paper2' as const, label: 'Paper 2' },
-                      ] as const
-                    ).map(ps => (
+                    {subjectAspectOptions.map(opt => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Right: 3P Rolling Avg + Paper Mode + Chart Type (Line/Area/Bar) */}
+              <div className="flex items-center gap-2 flex-wrap">
+                {selectedSubjectFilter !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRollingAvg(p => !p)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer ${
+                      showRollingAvg
+                        ? 'bg-[#222226] text-zinc-100 border-white/15 font-semibold'
+                        : 'bg-[#111113] text-zinc-400 border-white/[0.07] hover:text-zinc-200'
+                    }`}
+                  >
+                    3P Rolling Avg
+                  </button>
+                )}
+
+                <div className="inline-flex items-center gap-0.5 bg-[#111113] border border-white/[0.07] p-0.5 rounded-lg">
+                  {(
+                    [
+                      { id: 'combined' as const, label: 'Combined' },
+                      { id: 'paper1' as const, label: 'Paper 1' },
+                      { id: 'paper2' as const, label: 'Paper 2' },
+                    ] as const
+                  ).map(ps => {
+                    const active = subjectPaperScope === ps.id;
+                    return (
                       <button
                         key={ps.id}
                         type="button"
                         onClick={() => setSubjectPaperScope(ps.id)}
-                        style={{
-                          padding: '4px 9px',
-                          borderRadius: 6,
-                          fontSize: 11,
-                          fontWeight: 600,
-                          border: 'none',
-                          cursor: 'pointer',
-                          background:
-                            subjectPaperScope === ps.id
-                              ? 'var(--accent)'
-                              : 'transparent',
-                          color:
-                            subjectPaperScope === ps.id
-                              ? '#06130E'
-                              : 'var(--text-tertiary)',
-                        }}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#222226] text-zinc-100 border border-white/10 shadow-sm font-semibold'
+                            : 'text-zinc-400 hover:text-zinc-200 border border-transparent bg-transparent'
+                        }`}
                       >
                         {ps.label}
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
+                </div>
 
-                  <div
-                    className="flex gap-1"
-                    style={{
-                      background: 'var(--bg-elevated)',
-                      borderRadius: 'var(--radius-button)',
-                      padding: 2,
-                      border: '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    {(
-                      [
-                        { id: 'line' as const, label: 'Line' },
-                        { id: 'area' as const, label: 'Area' },
-                        { id: 'bar' as const, label: 'Bars' },
-                      ] as const
-                    ).map(st => (
+                <div className="inline-flex items-center gap-0.5 bg-[#111113] border border-white/[0.07] p-0.5 rounded-lg">
+                  {(
+                    [
+                      { id: 'line' as const, label: 'Line' },
+                      { id: 'area' as const, label: 'Area' },
+                      { id: 'bar' as const, label: 'Bar' },
+                    ] as const
+                  ).map(st => {
+                    const active = subjectChartStyle === st.id;
+                    return (
                       <button
                         key={st.id}
                         type="button"
                         onClick={() => setSubjectChartStyle(st.id)}
-                        style={{
-                          padding: '4px 9px',
-                          borderRadius: 6,
-                          fontSize: 11,
-                          fontWeight: 600,
-                          border: 'none',
-                          cursor: 'pointer',
-                          background:
-                            subjectChartStyle === st.id
-                              ? 'var(--accent)'
-                              : 'transparent',
-                          color:
-                            subjectChartStyle === st.id
-                              ? '#06130E'
-                              : 'var(--text-tertiary)',
-                        }}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#222226] text-zinc-100 border border-white/10 shadow-sm font-semibold'
+                            : 'text-zinc-400 hover:text-zinc-200 border border-transparent bg-transparent'
+                        }`}
                       >
                         {st.label}
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              </div>
-
-              {/* Row B: Aspect / Dimension Selector (9 Aspects) */}
-              <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mr-1">
-                  Aspect:
-                </span>
-                {subjectAspectOptions.map(opt => {
-                  const active = subjectAspect === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setSubjectAspect(opt.id)}
-                      style={{
-                        padding: '5px 11px',
-                        borderRadius: 'var(--radius-button)',
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        border: '1px solid',
-                        borderColor: active
-                          ? 'var(--accent)'
-                          : 'var(--border-subtle)',
-                        background: active
-                          ? 'var(--accent)'
-                          : 'var(--bg-elevated)',
-                        color: active ? '#06130E' : 'var(--text-secondary)',
-                        transition: 'all 140ms',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
               </div>
             </div>
 
@@ -3833,239 +3675,254 @@ export function TestAnalytics({
           <div>
             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
               <div>
-                <h4 className="text-[14.5px] font-bold text-slate-100">
-                  Separate Subject Score Trend Cards (vs. Template Max & Silly-Free Potential)
+                <h4 className="text-[14px] font-semibold text-zinc-100">
+                  Separate Subject Score Trend Cards
                 </h4>
-                <p className="text-[11.5px] text-slate-400">
+                <p className="text-[11.5px] text-zinc-400">
                   Independent subject trajectories with template max ceilings, silly mistake counts, accuracy, and pacing vs. ideal time
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {separateSubjectCards.map(sc => (
-                <div
-                  key={sc.subject}
-                  className="card"
-                  style={{
-                    padding: 20,
-                    borderTop: `3px solid ${sc.color}`,
-                  }}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="text-[15px] font-bold"
-                          style={{ color: sc.color }}
-                        >
-                          {sc.subject}
-                        </span>
-                        <span className="font-mono text-[11px] text-slate-400">
-                          · Max {sc.templateMax}m
-                        </span>
+              {separateSubjectCards.map(sc => {
+                const isSinglePt = sc.points.length < 2;
+                return (
+                  <div
+                    key={sc.subject}
+                    className="card"
+                    style={{ padding: 20 }}
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                            style={{ backgroundColor: sc.color }}
+                          />
+                          <span className="text-[14.5px] font-semibold text-zinc-100">
+                            {sc.subject}
+                          </span>
+                          <span className="font-mono text-[11px] text-zinc-500">
+                            · Max {sc.templateMax}m
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-zinc-500 mt-0.5 font-mono pl-3.5">
+                          Ideal: {sc.idealMinPerPaper}m · Avg Pace:{' '}
+                          {sc.avgTimeMin > 0 ? `${sc.avgTimeMin}m` : '—'}
+                        </p>
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5 font-mono">
-                        Ideal: {sc.idealMinPerPaper}m · Avg Pace:{' '}
-                        {sc.avgTimeMin > 0 ? `${sc.avgTimeMin}m` : '—'}
-                      </p>
-                    </div>
-                    <div className="text-right font-mono">
-                      <span
-                        className="text-[16px] font-extrabold"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        {sc.avgScore}
-                        <span className="text-[11.5px] text-slate-400 font-normal">
-                          /{sc.templateMax}
+                      <div className="text-right font-mono">
+                        <span className="text-[16px] font-bold text-zinc-100">
+                          {sc.avgScore}
+                          <span className="text-[11.5px] text-zinc-500 font-normal">
+                            /{sc.templateMax}
+                          </span>
                         </span>
-                      </span>
-                      <p
-                        className="text-[10.5px] font-bold"
+                        <p
+                          className="text-[10.5px] font-semibold"
+                          style={{
+                            color:
+                              sc.delta > 0
+                                ? 'var(--success)'
+                                : sc.delta < 0
+                                ? 'var(--danger)'
+                                : 'var(--text-tertiary)',
+                          }}
+                        >
+                          {sc.delta >= 0 ? `+${sc.delta}m` : `${sc.delta}m`} net trend
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Mini Dedicated Subject Score Chart (Fixed left margin & width so Y-axis ticks never clip) */}
+                    {sc.points.length > 0 ? (
+                      <div className="relative" style={{ height: 160 }}>
+                        {isSinglePt && (
+                          <div className="absolute top-1.5 right-2 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#18181B]/95 border border-white/10 text-[10px] font-medium text-zinc-300 shadow-sm pointer-events-none">
+                            <span
+                              className="w-1.5 h-1.5 rounded-full"
+                              style={{ backgroundColor: sc.color }}
+                            />
+                            Log 1 more test to unlock trend lines
+                          </div>
+                        )}
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart
+                            data={sc.points}
+                            margin={{ left: 12, right: 8, top: 8, bottom: 0 }}
+                          >
+                            <defs>
+                              <linearGradient
+                                id={`sep-subj-${sc.subject}`}
+                                x1="0"
+                                y1="0"
+                                x2="0"
+                                y2="1"
+                              >
+                                <stop
+                                  offset="0%"
+                                  stopColor={sc.color}
+                                  stopOpacity={0.25}
+                                />
+                                <stop
+                                  offset="100%"
+                                  stopColor={sc.color}
+                                  stopOpacity={0.0}
+                                />
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid
+                              strokeDasharray="0"
+                              stroke="var(--border-subtle)"
+                              vertical={false}
+                            />
+                            <XAxis
+                              dataKey="label"
+                              tick={{ fontSize: 9.5, fill: 'var(--text-tertiary)' }}
+                              stroke="transparent"
+                            />
+                            <YAxis
+                              domain={[0, Math.ceil(sc.templateMax * 1.08)]}
+                              tick={{ fontSize: 9.5, fill: 'var(--text-tertiary)' }}
+                              stroke="transparent"
+                              width={36}
+                            />
+                            <Tooltip
+                              content={({ active, payload }) => {
+                                if (!active || !payload?.length) return null;
+                                const p = payload[0].payload;
+                                return (
+                                  <div
+                                    className="card-glass"
+                                    style={{ padding: '9px 11px' }}
+                                  >
+                                    <p
+                                      style={{
+                                        fontSize: 11.5,
+                                        fontWeight: 600,
+                                        color: 'var(--text-primary)',
+                                      }}
+                                    >
+                                      {p.attemptName} ({p.label})
+                                    </p>
+                                    <p
+                                      className="font-mono"
+                                      style={{
+                                        fontSize: 11.5,
+                                        fontWeight: 600,
+                                        color: sc.color,
+                                        marginTop: 2,
+                                      }}
+                                    >
+                                      Score: {p.score} / {p.maxScore}m ({p.scorePct}%)
+                                    </p>
+                                    {p.sillyCount > 0 && (
+                                      <p className="font-mono text-[10.5px] text-amber-400">
+                                        Silly: {p.sillyCount} Q → Potential:{' '}
+                                        {p.potentialScore}m
+                                      </p>
+                                    )}
+                                    <p className="font-mono text-[10.5px] text-zinc-300">
+                                      Acc: {p.accuracy}% · Attempt: {p.attemptRate}% ·
+                                      Neg: -{p.negative}m
+                                    </p>
+                                  </div>
+                                );
+                              }}
+                            />
+                            <ReferenceLine
+                              y={sc.templateMax}
+                              stroke={sc.color}
+                              strokeDasharray="3 3"
+                              strokeOpacity={0.5}
+                            />
+                            {isSinglePt && sc.points[0] && (
+                              <ReferenceLine
+                                y={sc.points[0].score}
+                                stroke={sc.color}
+                                strokeDasharray="3 3"
+                                strokeOpacity={0.45}
+                              />
+                            )}
+                            <Area
+                              type="monotone"
+                              dataKey="score"
+                              name={`${sc.subject} Score`}
+                              stroke={sc.color}
+                              strokeWidth={2}
+                              fill={`url(#sep-subj-${sc.subject})`}
+                              dot={{ r: 3.5, fill: sc.color, strokeWidth: 0 }}
+                              isAnimationActive={false}
+                            />
+                            <Line
+                              type="monotone"
+                              dataKey="potentialScore"
+                              name="Silly-Free Potential"
+                              stroke="#F59E0B"
+                              strokeWidth={1.5}
+                              strokeDasharray="3 3"
+                              dot={false}
+                              isAnimationActive={false}
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div
                         style={{
-                          color:
-                            sc.delta > 0
-                              ? 'var(--success)'
-                              : sc.delta < 0
-                              ? 'var(--danger)'
-                              : 'var(--text-tertiary)',
+                          height: 160,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
                         }}
                       >
-                        {sc.delta >= 0 ? `+${sc.delta}m` : `${sc.delta}m`} net trend
-                      </p>
+                        <p className="text-xs text-zinc-500">No subject data</p>
+                      </div>
+                    )}
+
+                    {/* Per-Subject Aspect Telemetry Footer */}
+                    <div className="grid grid-cols-5 gap-1 mt-3 pt-3 border-t border-white/[0.06] font-mono text-center">
+                      <div>
+                        <p className="text-[9.5px] uppercase text-zinc-500">Peak</p>
+                        <p className="text-[11.5px] font-semibold text-zinc-100">
+                          {sc.peakScore}m
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[9.5px] uppercase text-zinc-500">Acc</p>
+                        <p className="text-[11.5px] font-semibold text-sky-400">
+                          {sc.avgAcc}%
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[9.5px] uppercase text-zinc-500">
+                          Attempt
+                        </p>
+                        <p className="text-[11.5px] font-semibold text-emerald-400">
+                          {sc.avgAttemptRate}%
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[9.5px] uppercase text-zinc-500">
+                          Silly Q
+                        </p>
+                        <p className="text-[11.5px] font-semibold text-amber-400">
+                          {sc.totalSillyQ} Q
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[9.5px] uppercase text-zinc-500">
+                          Neg Cost
+                        </p>
+                        <p className="text-[11.5px] font-semibold text-rose-400">
+                          -{sc.totalNeg}m
+                        </p>
+                      </div>
                     </div>
                   </div>
-
-                  {/* Mini Dedicated Subject Score Chart */}
-                  {sc.points.length > 0 ? (
-                    <div style={{ height: 155 }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart
-                          data={sc.points}
-                          margin={{ left: -18, right: 8, top: 8, bottom: 0 }}
-                        >
-                          <defs>
-                            <linearGradient
-                              id={`sep-subj-${sc.subject}`}
-                              x1="0"
-                              y1="0"
-                              x2="0"
-                              y2="1"
-                            >
-                              <stop
-                                offset="0%"
-                                stopColor={sc.color}
-                                stopOpacity={0.28}
-                              />
-                              <stop
-                                offset="100%"
-                                stopColor={sc.color}
-                                stopOpacity={0.0}
-                              />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid
-                            strokeDasharray="0"
-                            stroke="var(--border-subtle)"
-                            vertical={false}
-                          />
-                          <XAxis
-                            dataKey="label"
-                            tick={{ fontSize: 9.5, fill: 'var(--text-tertiary)' }}
-                            stroke="transparent"
-                          />
-                          <YAxis
-                            domain={[0, Math.ceil(sc.templateMax * 1.08)]}
-                            tick={{ fontSize: 9.5, fill: 'var(--text-tertiary)' }}
-                            stroke="transparent"
-                            width={34}
-                          />
-                          <Tooltip
-                            content={({ active, payload }) => {
-                              if (!active || !payload?.length) return null;
-                              const p = payload[0].payload;
-                              return (
-                                <div
-                                  className="card-glass"
-                                  style={{ padding: '9px 11px' }}
-                                >
-                                  <p
-                                    style={{
-                                      fontSize: 11.5,
-                                      fontWeight: 700,
-                                      color: 'var(--text-primary)',
-                                    }}
-                                  >
-                                    {p.attemptName} ({p.label})
-                                  </p>
-                                  <p
-                                    className="font-mono"
-                                    style={{
-                                      fontSize: 11.5,
-                                      fontWeight: 700,
-                                      color: sc.color,
-                                      marginTop: 2,
-                                    }}
-                                  >
-                                    Score: {p.score} / {p.maxScore}m ({p.scorePct}%)
-                                  </p>
-                                  {p.sillyCount > 0 && (
-                                    <p className="font-mono text-[10.5px] text-amber-400">
-                                      Silly: {p.sillyCount} Q → Potential:{' '}
-                                      {p.potentialScore}m
-                                    </p>
-                                  )}
-                                  <p className="font-mono text-[10.5px] text-slate-300">
-                                    Acc: {p.accuracy}% · Attempt: {p.attemptRate}% ·
-                                    Neg: -{p.negative}m
-                                  </p>
-                                </div>
-                              );
-                            }}
-                          />
-                          <ReferenceLine
-                            y={sc.templateMax}
-                            stroke={sc.color}
-                            strokeDasharray="3 3"
-                            strokeOpacity={0.55}
-                          />
-                          <Area
-                            type="monotone"
-                            dataKey="score"
-                            name={`${sc.subject} Score`}
-                            stroke={sc.color}
-                            strokeWidth={2.2}
-                            fill={`url(#sep-subj-${sc.subject})`}
-                            dot={{ r: 3, fill: sc.color, strokeWidth: 0 }}
-                            isAnimationActive={false}
-                          />
-                          <Line
-                            type="monotone"
-                            dataKey="potentialScore"
-                            name="Silly-Free Potential"
-                            stroke="#F59E0B"
-                            strokeWidth={1.5}
-                            strokeDasharray="3 3"
-                            dot={false}
-                            isAnimationActive={false}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        height: 155,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <p className="text-xs text-slate-500">No subject data</p>
-                    </div>
-                  )}
-
-                  {/* Per-Subject Aspect Telemetry Footer */}
-                  <div className="grid grid-cols-5 gap-1 mt-3 pt-3 border-t border-slate-800/80 font-mono text-center">
-                    <div>
-                      <p className="text-[9.5px] uppercase text-slate-400">Peak</p>
-                      <p className="text-[11.5px] font-bold text-slate-100">
-                        {sc.peakScore}m
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[9.5px] uppercase text-slate-400">Acc</p>
-                      <p className="text-[11.5px] font-bold text-sky-400">
-                        {sc.avgAcc}%
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[9.5px] uppercase text-slate-400">
-                        Attempt
-                      </p>
-                      <p className="text-[11.5px] font-bold text-emerald-400">
-                        {sc.avgAttemptRate}%
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[9.5px] uppercase text-slate-400">
-                        Silly Q
-                      </p>
-                      <p className="text-[11.5px] font-bold text-amber-400">
-                        {sc.totalSillyQ} Q
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[9.5px] uppercase text-slate-400">
-                        Neg Cost
-                      </p>
-                      <p className="text-[11.5px] font-bold text-rose-400">
-                        -{sc.totalNeg}m
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -4075,68 +3932,41 @@ export function TestAnalytics({
           SECTION 2: OVERALL EXAM TRAJECTORY & MODE COMPARISON
          ===================================================================== */}
       {(sectionView === 'all' || sectionView === 'overallTrajectory') && (
-        <div className="card" style={{ padding: 24 }}>
+        <div className="card" style={{ padding: 22 }}>
           <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
             <div>
-              <p className="card-title text-[16px]">
+              <p className="card-title text-[15px]">
                 Overall Exam Trajectory & Mode Comparison
               </p>
-              <p
-                style={{
-                  fontSize: 11.5,
-                  color: 'var(--text-tertiary)',
-                  marginTop: 2,
-                }}
-              >
+              <p className="text-[11.5px] text-zinc-400 mt-0.5">
                 Click any data point to inspect full paper-wise and subject-wise
                 telemetry
               </p>
             </div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <PeriodSelectorBar
-                value={periodWindow}
-                onChange={setPeriodWindow}
-                shownCount={filtered.length}
-                totalCount={baseFiltered.length}
-              />
-              <div
-                className="flex gap-1 flex-wrap"
-                style={{
-                  background: 'var(--bg-elevated)',
-                  borderRadius: 'var(--radius-button)',
-                  padding: 3,
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                {overallChartModes.map(m => {
-                  const disabled =
-                    (m.id === 'paper' && !paperTrend) ||
-                    (m.id === 'efficiency' && !hasTimingData);
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setChartMode(m.id)}
-                      disabled={disabled}
-                      style={{
-                        padding: '5px 10px',
-                        borderRadius: 'var(--radius-badge)',
-                        fontSize: 11,
-                        fontWeight: 600,
-                        cursor: disabled ? 'default' : 'pointer',
-                        border: 'none',
-                        background:
-                          chartMode === m.id ? 'var(--accent)' : 'transparent',
-                        color:
-                          chartMode === m.id ? '#06130E' : 'var(--text-tertiary)',
-                        opacity: disabled ? 0.35 : 1,
-                      }}
-                    >
-                      {m.label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="inline-flex items-center gap-0.5 bg-[#111113] border border-white/[0.07] p-0.5 rounded-lg flex-wrap">
+              {overallChartModes.map(m => {
+                const disabled =
+                  (m.id === 'paper' && !paperTrend) ||
+                  (m.id === 'efficiency' && !hasTimingData);
+                const active = chartMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setChartMode(m.id)}
+                    disabled={disabled}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${
+                      disabled
+                        ? 'opacity-35 cursor-default text-zinc-500'
+                        : active
+                        ? 'bg-[#222226] text-zinc-100 border border-white/10 shadow-sm font-semibold cursor-pointer'
+                        : 'text-zinc-400 hover:text-zinc-200 border border-transparent bg-transparent cursor-pointer'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -4183,13 +4013,7 @@ export function TestAnalytics({
                     highlightLast={false}
                     onClickPoint={i => setSelectedAttemptIdx(i)}
                   />
-                  <p
-                    style={{
-                      fontSize: 11.5,
-                      color: 'var(--text-tertiary)',
-                      marginTop: 8,
-                    }}
-                  >
+                  <p className="text-[11.5px] text-zinc-500 mt-2">
                     Solid lines compare accuracy % between JEE Main (Single 3-Hr)
                     and JEE Advanced (Dual 2×3-Hr) events; dashed lines track
                     overall score percentage.

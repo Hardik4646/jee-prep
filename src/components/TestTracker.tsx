@@ -172,15 +172,8 @@ export function TestTracker({
         </div>
       </div>
 
-      <div
-        className="flex gap-1"
-        style={{
-          background: 'var(--bg-surface)',
-          borderRadius: 'var(--radius-button)',
-          padding: 3,
-          border: '1px solid var(--border-subtle)',
-        }}
-      >
+      {/* Linear/Vercel Style Underline Tab Bar */}
+      <div className="flex items-center gap-6 border-b border-white/[0.07]">
         {(
           [
             { id: 'analytics' as const, label: 'Subject & Exam Analytics', icon: BarChart3 },
@@ -189,30 +182,24 @@ export function TestTracker({
           ] as const
         ).map(t => {
           const Icon = t.icon;
+          const isActive = tab === t.id;
           return (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                padding: '8px 12px',
-                borderRadius: 'var(--radius-badge)',
-                fontSize: 12.5,
-                fontWeight: 600,
-                cursor: 'pointer',
-                border: 'none',
-                background: tab === t.id ? 'var(--accent)' : 'transparent',
-                color: tab === t.id ? '#06130E' : 'var(--text-tertiary)',
-                transition: 'all 150ms',
-              }}
+              className={`relative flex items-center gap-2 pb-2.5 pt-1 text-[13px] font-medium transition-colors cursor-pointer bg-transparent border-none ${
+                isActive ? 'text-[#F4F4F5]' : 'text-[#A1A1AA] hover:text-zinc-200'
+              }`}
             >
-              <Icon size={14} />
-              {t.label}
+              <Icon
+                size={14}
+                className={isActive ? 'text-[#10B981]' : 'text-zinc-500'}
+              />
+              <span>{t.label}</span>
+              {isActive && (
+                <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#10B981] rounded-t-full" />
+              )}
             </button>
           );
         })}

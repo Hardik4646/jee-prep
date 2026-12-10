@@ -29,7 +29,6 @@ import {
   ClipboardList,
   FileText,
   Minimize2,
-  ShieldCheck,
   Keyboard,
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -343,22 +342,24 @@ export default function App() {
           overflowX: 'hidden',
         }}
       >
-        {/* Top Productivity Status Bar */}
+        {/* Top Ultra-Minimal Utility Bar */}
         <header
           style={{
             borderBottom: '1px solid var(--border-subtle)',
-            background: 'rgba(17, 20, 27, 0.78)',
+            background: 'rgba(9, 9, 11, 0.82)',
             backdropFilter: 'blur(12px)',
           }}
           className="sticky top-0 z-30 px-4 md:px-8 py-2.5 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-3">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-medium text-zinc-500">Workspace</span>
+            <span className="text-zinc-700 text-xs">/</span>
+            <span className="text-[12px] font-medium text-zinc-200">
               {NAV_ITEMS.find(n => n.id === currentView)?.label ?? 'Workspace'}
             </span>
             {lastAutoBackupTime && (
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-500">
-                <ShieldCheck size={12} className="text-emerald-400" />
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-500 ml-2 pl-3 border-l border-white/[0.06]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
                 Auto-saved {lastAutoBackupTime}
               </span>
             )}
@@ -366,31 +367,21 @@ export default function App() {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={triggerQuickLogTest}
-              className="btn-ghost !py-1.5 !px-2.5 text-[11.5px]"
-              title="Quick-Log Mock Test (Ctrl+L)"
-            >
-              <ClipboardList size={13} className="text-emerald-400" />
-              <span className="hidden sm:inline">Quick-Log Test</span>
-              <span className="kbd-key">⌘L</span>
-            </button>
-
-            <button
               onClick={() => setShowCommandPalette(true)}
-              className="btn-ghost !py-1.5 !px-2.5 text-[11.5px]"
+              className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#111113] hover:bg-[#18181B] border border-white/[0.07] hover:border-white/15 text-zinc-400 hover:text-zinc-200 text-[11.5px] font-medium transition-colors cursor-pointer"
               title="Command Palette (Ctrl+K)"
             >
-              <Command size={13} />
-              <span className="hidden sm:inline">Commands</span>
+              <Command size={12} className="text-zinc-400" />
+              <span>Commands</span>
               <span className="kbd-key">⌘K</span>
             </button>
 
             {focusMode && (
               <button
                 onClick={() => setFocusMode(false)}
-                className="btn-primary !py-1.5 !px-3 text-[11.5px]"
+                className="btn-ghost !py-1 !px-2.5 text-[11.5px]"
               >
-                <Minimize2 size={13} /> Exit Focus Mode (⌥F)
+                <Minimize2 size={12} /> Exit Focus (⌥F)
               </button>
             )}
           </div>

@@ -135,11 +135,11 @@ export function Sidebar({
               title={!expanded ? `${item.label} (${item.shortcut})` : undefined}
               className="w-full flex items-center gap-3 relative overflow-hidden"
               style={{
-                padding: '9px 11px',
+                padding: '8px 11px',
                 borderRadius: 'var(--radius-button)',
-                background: active ? 'var(--accent-muted-bg)' : 'transparent',
+                background: active ? '#18181B' : 'transparent',
                 border: active
-                  ? '1px solid rgba(16, 185, 129, 0.22)'
+                  ? '1px solid rgba(255, 255, 255, 0.08)'
                   : '1px solid transparent',
                 transition: 'all 140ms',
                 cursor: 'pointer',
@@ -152,18 +152,18 @@ export function Sidebar({
                     left: 0,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    width: 3,
-                    height: '58%',
+                    width: 2.5,
+                    height: '56%',
                     background: 'var(--accent)',
-                    borderRadius: '0 3px 3px 0',
+                    borderRadius: '0 2px 2px 0',
                   }}
                 />
               )}
               <Icon
-                size={17}
+                size={16}
                 style={{
                   flexShrink: 0,
-                  color: active ? 'var(--accent)' : 'var(--text-tertiary)',
+                  color: active ? '#F4F4F5' : 'var(--text-tertiary)',
                   transition: 'color 140ms',
                 }}
               />
@@ -174,14 +174,15 @@ export function Sidebar({
                   transition: 'opacity 150ms',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
-                  color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  color: active ? '#F4F4F5' : 'var(--text-secondary)',
+                  fontWeight: active ? 600 : 500,
                 }}
               >
                 {item.label}
               </span>
               {expanded && (
                 <span
-                  className="font-mono text-[9.5px] text-slate-500"
+                  className="font-mono text-[9.5px] text-zinc-500"
                   style={{ opacity: active ? 0.9 : 0.55 }}
                 >
                   {item.shortcut.replace('Alt+', '⌥')}
@@ -190,8 +191,7 @@ export function Sidebar({
               {active && expanded && (
                 <ChevronRight
                   size={12}
-                  className="flex-shrink-0"
-                  style={{ color: 'var(--accent)' }}
+                  className="flex-shrink-0 text-zinc-400"
                 />
               )}
             </button>

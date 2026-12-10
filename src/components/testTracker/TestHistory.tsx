@@ -138,29 +138,24 @@ export function TestHistory({
             className="field"
             style={{ flex: 1, minWidth: 180, padding: '7px 12px' }}
           />
-          <div
-            className="flex items-center p-0.5 rounded-lg"
-            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}
-          >
-            {(['all', 'single', 'dual'] as const).map(p => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setFilterPattern(p)}
-                style={{
-                  padding: '5px 10px',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  borderRadius: 6,
-                  border: 'none',
-                  cursor: 'pointer',
-                  background: filterPattern === p ? 'var(--bg-surface)' : 'transparent',
-                  color: filterPattern === p ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                }}
-              >
-                {p === 'all' ? 'All Modes' : p === 'single' ? 'JEE Main' : 'JEE Advanced'}
-              </button>
-            ))}
+          <div className="inline-flex items-center bg-[#111113] border border-white/[0.07] p-0.5 rounded-lg">
+            {(['all', 'single', 'dual'] as const).map(p => {
+              const active = filterPattern === p;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setFilterPattern(p)}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded-[6px] transition-all cursor-pointer border ${
+                    active
+                      ? 'bg-[#222226] text-zinc-100 border-white/10 shadow-sm'
+                      : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-200'
+                  }`}
+                >
+                  {p === 'all' ? 'All Modes' : p === 'single' ? 'JEE Main' : 'JEE Advanced'}
+                </button>
+              );
+            })}
           </div>
           <button
             type="button"
@@ -349,14 +344,14 @@ function RowBlock({
         style={{
           borderBottom: '1px solid var(--border-subtle)',
           background: isOpen
-            ? 'var(--accent-muted-bg)'
+            ? 'rgba(255, 255, 255, 0.03)'
             : idx % 2 === 1
-            ? 'rgba(23, 26, 33, 0.45)'
+            ? 'rgba(255, 255, 255, 0.01)'
             : 'transparent',
           cursor: 'pointer',
           transition: 'background 120ms',
         }}
-        className="hover:bg-[#1A1E26]"
+        className="hover:bg-white/[0.025]"
       >
         <td style={{ padding: cellPad }}>
           <div className="flex items-center gap-2">
@@ -519,12 +514,8 @@ function RowBlock({
                         return (
                           <div
                             key={si}
-                            style={{
-                              padding: '10px 12px',
-                              background: 'var(--bg-surface)',
-                              borderRadius: 'var(--radius-button)',
-                              border: '1px solid var(--border-subtle)',
-                            }}
+                            className="inner-tile"
+                            style={{ padding: '10px 12px' }}
                           >
                             <div className="flex items-center justify-between mb-1.5">
                               <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>

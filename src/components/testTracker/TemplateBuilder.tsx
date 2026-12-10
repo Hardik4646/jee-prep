@@ -579,7 +579,11 @@ export function TemplateLibrary({
                   {tpl.name}
                 </h3>
                 <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
+                  <span className="inline-flex items-center gap-1.5 font-medium text-zinc-300">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                      style={{ background: tpl.pattern === 'dual' ? '#F59E0B' : '#10B981' }}
+                    />
                     {tpl.pattern === 'single' ? 'JEE Main · Single Paper' : 'JEE Advanced · Dual Paper Event'}
                   </span>
                   <span aria-hidden="true">·</span>
@@ -591,40 +595,19 @@ export function TemplateLibrary({
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 mb-4">
-              <div
-                style={{
-                  padding: '10px 12px',
-                  background: 'var(--bg-elevated)',
-                  borderRadius: 'var(--radius-button)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
+              <div className="inner-tile" style={{ padding: '10px 12px' }}>
                 <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 2 }}>Questions</p>
                 <p className="stat-number" style={{ fontSize: 20 }}>
                   {tpl.totalQuestions}
                 </p>
               </div>
-              <div
-                style={{
-                  padding: '10px 12px',
-                  background: 'var(--bg-elevated)',
-                  borderRadius: 'var(--radius-button)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
+              <div className="inner-tile" style={{ padding: '10px 12px' }}>
                 <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 2 }}>Max Marks</p>
                 <p className="stat-number" style={{ fontSize: 20 }}>
                   {tpl.totalMaxMarks}
                 </p>
               </div>
-              <div
-                style={{
-                  padding: '10px 12px',
-                  background: 'var(--bg-elevated)',
-                  borderRadius: 'var(--radius-button)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
+              <div className="inner-tile" style={{ padding: '10px 12px' }}>
                 <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 2 }}>Papers</p>
                 <p className="stat-number" style={{ fontSize: 20 }}>
                   {tpl.pattern === 'dual' ? '2 × 3h' : '1 × 3h'}
