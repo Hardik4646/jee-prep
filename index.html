@@ -9,6 +9,30 @@
     <meta property="og:title" content="JEE Prep Ledger — Mistake &amp; Analytics Workspace" />
     <meta property="og:description" content="High-precision JEE Main &amp; JEE Advanced test analytics, subject-wise paper timing, root-cause mistake ledger, and automated local backup workspace." />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          displayMath: [['$$', '$$'], ['\\[', '\\]']],
+          processEscapes: true,
+        },
+        options: {
+          skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+        },
+        startup: {
+          typeset: false,
+          ready: function () {
+            window.MathJax.startup.defaultReady();
+            window.dispatchEvent(new CustomEvent('mathjax-ready'));
+          },
+        },
+      };
+    </script>
+    <script
+      id="MathJax-script"
+      async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"
+    ></script>
   </head>
   <body class="dark">
     <div id="root"></div>

@@ -61,6 +61,9 @@ const SyllabusTracker = lazy(() =>
 const TestTracker = lazy(() =>
   import('./components/TestTracker').then(m => ({ default: m.TestTracker }))
 );
+const CustomCbtVault = lazy(() =>
+  import('./components/CustomCbtVault').then(m => ({ default: m.CustomCbtVault }))
+);
 const AppSettings = lazy(() =>
   import('./components/AppSettings').then(m => ({ default: m.AppSettings }))
 );
@@ -215,12 +218,13 @@ export default function App() {
         return;
       }
 
-      // Alt + 1..8 -> View Switching
-      if (e.altKey && e.key >= '1' && e.key <= '8') {
+      // Alt + 1..9 -> View Switching
+      if (e.altKey && e.key >= '1' && e.key <= '9') {
         e.preventDefault();
-        const idx = parseInt(e.key, 10) - 1;
-        if (NAV_ITEMS[idx]) {
-          setCurrentView(NAV_ITEMS[idx].id);
+        const shortcutStr = `Alt+${e.key}`;
+        const matched = NAV_ITEMS.find(item => item.shortcut === shortcutStr);
+        if (matched) {
+          setCurrentView(matched.id);
         }
       }
     };
@@ -427,6 +431,7 @@ export default function App() {
                   quickLogTrigger={quickLogTrigger}
                 />
               )}
+              {currentView === 'cbtVault' && <CustomCbtVault />}
               {currentView === 'analytics' && (
                 <AnalyticsDashboard mistakes={safeM} />
               )}

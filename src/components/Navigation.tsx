@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Command,
   Maximize2,
+  MonitorCheck,
 } from 'lucide-react';
 import { View } from '../types';
 
@@ -28,6 +29,7 @@ export const NAV_ITEMS = [
   { id: 'dashboard' as View, label: 'Dashboard', shortcut: 'Alt+1', icon: LayoutDashboard },
   { id: 'ledger' as View, label: 'Mistake Ledger', shortcut: 'Alt+2', icon: FileText },
   { id: 'tests' as View, label: 'Test Tracker', shortcut: 'Alt+3', icon: ClipboardList },
+  { id: 'cbtVault' as View, label: 'CBT Vault', shortcut: 'Alt+9', icon: MonitorCheck },
   { id: 'syllabus' as View, label: 'Syllabus', shortcut: 'Alt+4', icon: GraduationCap },
   { id: 'analytics' as View, label: 'Analytics', shortcut: 'Alt+5', icon: BarChart3 },
   { id: 'strategy' as View, label: 'Exam Strategy', shortcut: 'Alt+6', icon: Zap },
@@ -36,7 +38,7 @@ export const NAV_ITEMS = [
 ];
 
 const MOBILE_NAV = NAV_ITEMS.filter(
-  n => n.id !== 'strategy' && n.id !== 'notes' && n.id !== 'syllabus'
+  n => n.id !== 'strategy' && n.id !== 'notes' && n.id !== 'syllabus' && n.id !== 'assignments'
 );
 
 export function Sidebar({

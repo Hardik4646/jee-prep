@@ -80,6 +80,7 @@ export type View =
   | 'dashboard'
   | 'ledger'
   | 'tests'
+  | 'cbtVault'
   | 'analytics'
   | 'notes'
   | 'assignments'
